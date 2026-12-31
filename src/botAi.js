@@ -91,15 +91,16 @@ export function runBotTurn(initialState) {
     state.rolledPool.length > 0
   ) {
     const lowest = [...state.rolledPool].sort((a, b) => a.value - b.value)[0];
-    if (state.activeMinions.length > 0) {
-      const m = state.activeMinions[0];
+    const ownMinions = state.activeMinions.filter((m) => m.facedHeroId === state.activeHeroId);
+    if (ownMinions.length > 0) {
+      const m = ownMinions[0];
       const slotIdx = m.placedDice.findIndex((d, i) => canSlotAcceptDie(m, i, lowest.value));
       if (slotIdx !== -1) {
         state = assignDieToCard(state, 'esbirro', m.uid, slotIdx, lowest.id);
       }
     } else if (!state.boss.uniqueEffectBlockedThisRound && lowest.value === 6) {
       state = assignDieToInterruption(state, lowest.id);
-    } else if (isBossHeartUnlocked(state) && lowest.value >= 4) {
+    } else if (isBossHeartUnlocked(state, state.activeHeroId) && lowest.value >= 4) {
       state = assignDieToBossHeart(state, lowest.id);
     }
   }
@@ -131,18 +132,21 @@ export function runBotTurn(initialState) {
 
     let placed = false;
 
-    // Priority A: Attack Boss Heart if unlocked and Boss is close to lethal
-    if (isBossHeartUnlocked(state) && state.boss.hp <= 4) {
-      const highDie = [...state.rolledPool].sort((a, b) => b.value - a.value)[0];
+    // Priority A: Attack Boss Heart if unlocked (4+) and Boss is close to lethal
+    if (isBossHeartUnlocked(state, state.activeHeroId) && state.boss.hp <= 4) {
+      const highDie = [...state.rolledPool]
+        .filter((d) => d.value >= 4)
+        .sort((a, b) => b.value - a.value)[0];
       if (highDie) {
         state = assignDieToBossHeart(state, highDie.id);
         placed = true;
       }
     }
 
-    // Priority B: Defeat active minions (sort by highest attack / faced hero low HP)
-    if (!placed && state.activeMinions.length > 0) {
-      const sortedMinions = [...state.activeMinions].sort((a, b) => b.attack - a.attack);
+    // Priority B: Defeat own faced minions (sort by highest attack)
+    const ownMinions = state.activeMinions.filter((m) => m.facedHeroId === state.activeHeroId);
+    if (!placed && ownMinions.length > 0) {
+      const sortedMinions = [...ownMinions].sort((a, b) => b.attack - a.attack);
       for (const minion of sortedMinions) {
         for (let sIdx = 0; sIdx < minion.slots.length; sIdx++) {
           // Find lowest die that fits this slot
@@ -176,9 +180,11 @@ export function runBotTurn(initialState) {
       }
     }
 
-    // Priority D: Hit Boss Heart if unlocked
-    if (!placed && isBossHeartUnlocked(state)) {
-      const hitDie = [...state.rolledPool].sort((a, b) => b.value - a.value)[0];
+    // Priority D: Hit Boss Heart if unlocked (4+)
+    if (!placed && isBossHeartUnlocked(state, state.activeHeroId)) {
+      const hitDie = [...state.rolledPool]
+        .filter((d) => d.value >= 4)
+        .sort((a, b) => b.value - a.value)[0];
       if (hitDie) {
         state = assignDieToBossHeart(state, hitDie.id);
         placed = true;

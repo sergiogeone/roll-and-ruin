@@ -300,7 +300,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
   // ==================== DERIVED ACTIVE STATE ====================
   const activeHero = gameState.heroes.find((h) => h.id === gameState.activeHeroId) || null;
   const selectedDie = gameState.rolledPool.find((d) => d.id === selectedDieId) || null;
-  const heartUnlocked = isBossHeartUnlocked(gameState);
+  const heartUnlocked = isBossHeartUnlocked(gameState, gameState.activeHeroId);
   const lendingBlocked = isLendingBlocked(gameState);
   const firstDieCancelled = isFirstDieCancelledActive(gameState);
   const containmentSum =
@@ -498,7 +498,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
             <span>
               <strong>🔒 Bloqueados</strong> se quedan en la carta hasta completarla (los absorbe el jugador activo primero y se liberan para la siguiente ronda).{' '}
               <strong>🔄 Volátiles</strong> vuelven si no se completa la carta al final de la ronda.{' '}
-              El <strong>Corazón de Malakor (4+)</strong> solo se abre cuando no quedan Esbirros en mesa.
+              El <strong>Corazón de Malakor (4+)</strong> se abre para cada héroe cuando no tiene Esbirros enfrentados (solo puedes atacar a tus propios Esbirros).
             </span>
           </p>
         </div>
@@ -633,13 +633,14 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                 >
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="font-bold text-rose-300">Corazón</span>
-                    <span className="text-[10px] font-mono text-zinc-400">1-6</span>
+                    <span className="text-[10px] font-mono text-zinc-400">4+</span>
                   </div>
                   <button
                     type="button"
                     disabled={
                       !heartUnlocked ||
                       !selectedDie ||
+                      selectedDie.value < 4 ||
                       gameState.phase !== 'hero_action' ||
                       arcaneMode ||
                       yunqueMode
@@ -651,18 +652,18 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                     className={`w-full h-9 rounded-lg border font-mono text-xs flex items-center justify-center gap-1.5 transition ${
                       !heartUnlocked
                         ? 'border-zinc-800 bg-zinc-950 text-zinc-500'
-                        : selectedDie && gameState.phase === 'hero_action' && !arcaneMode && !yunqueMode
+                        : selectedDie && selectedDie.value >= 4 && gameState.phase === 'hero_action' && !arcaneMode && !yunqueMode
                           ? 'border-rose-400 bg-rose-600/30 hover:bg-rose-600/50 text-white cursor-pointer font-bold'
                           : 'border-rose-500/40 bg-rose-950/40 text-rose-300'
                     }`}
                   >
                     {!heartUnlocked ? (
                       <>
-                        <Lock className="w-3.5 h-3.5" /> Esbirros vivos
+                        <Lock className="w-3.5 h-3.5" /> Tus esbirros vivos
                       </>
                     ) : (
                       <>
-                        <Swords className="w-3.5 h-3.5" /> Atacar Jefe
+                        <Swords className="w-3.5 h-3.5" /> Atacar (4+)
                       </>
                     )}
                   </button>
@@ -954,6 +955,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                             {minion.slots.map((slot, sIdx) => {
                               const placed = minion.placedDice[sIdx];
                               const valid =
+                                isActive &&
                                 selectedDie &&
                                 !arcaneMode &&
                                 !yunqueMode &&

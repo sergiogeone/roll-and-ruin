@@ -127,8 +127,9 @@ export function isFirstDieCancelledActive(state) {
   return state.activeCurses.some((c) => c.cardId === 'cadena_hierro');
 }
 
-export function isBossHeartUnlocked(state) {
-  return state.activeMinions.length === 0;
+export function isBossHeartUnlocked(state, heroId = state.activeHeroId) {
+  if (!heroId) return state.activeMinions.length === 0;
+  return !state.activeMinions.some((m) => m.facedHeroId === heroId);
 }
 
 export function canSlotAcceptDie(card, slotIndex, dieValue) {
@@ -607,6 +608,7 @@ export function assignDieToCard(state, targetType, cardUid, slotIndex, dieId) {
   const listKey = targetType === 'esbirro' ? 'activeMinions' : 'activeCurses';
   const card = state[listKey].find((c) => c.uid === cardUid);
   if (!card || !canSlotAcceptDie(card, slotIndex, die.value)) return state;
+  if (targetType === 'esbirro' && card.facedHeroId !== state.activeHeroId) return state;
 
   const cancelCheck = consumeFirstDieCancellationIfNeeded(state, die);
   if (cancelCheck.cancelled) return cancelCheck.nextState;
@@ -705,10 +707,10 @@ export function assignDieToInterruption(state, dieId) {
 
 export function assignDieToBossHeart(state, dieId) {
   if (state.phase !== 'hero_action') return state;
-  if (!isBossHeartUnlocked(state)) return state;
+  if (!isBossHeartUnlocked(state, state.activeHeroId)) return state;
 
   const die = state.rolledPool.find((d) => d.id === dieId);
-  if (!die) return state;
+  if (!die || die.value < 4) return state;
 
   const cancelCheck = consumeFirstDieCancellationIfNeeded(state, die);
   if (cancelCheck.cancelled) return cancelCheck.nextState;
