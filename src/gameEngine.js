@@ -708,7 +708,7 @@ export function assignDieToBossHeart(state, dieId) {
   if (!isBossHeartUnlocked(state)) return state;
 
   const die = state.rolledPool.find((d) => d.id === dieId);
-  if (!die || die.value < 4) return state;
+  if (!die) return state;
 
   const cancelCheck = consumeFirstDieCancellationIfNeeded(state, die);
   if (cancelCheck.cancelled) return cancelCheck.nextState;

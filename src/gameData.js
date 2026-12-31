@@ -66,7 +66,7 @@ export const BOSS_MALAKOR = {
     'Si no se bloquea, cada héroe pierde 1 PV directo (ignora escudos) y el héroe con más cartas equipadas descarta 1.',
   containmentDesc: '2 dados que sumen 9+ (Volátil). Evita que Malakor robe cartas en la siguiente Fase 1.',
   interruptionDesc: 'Un 6 (Volátil). Cancela Combustión esta ronda.',
-  heartDesc: 'Acepta dados de 4+ (1 daño c/u). Solo accesible si no hay Esbirros en mesa.'
+  heartDesc: 'Acepta cualquier dado (1 daño c/u; 2 con 6 del Acechador). Solo accesible si no hay Esbirros en mesa.'
 };
 
 export function createVillainDeck() {

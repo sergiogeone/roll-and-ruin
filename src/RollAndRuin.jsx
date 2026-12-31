@@ -633,14 +633,13 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                 >
                   <div className="flex items-center justify-between gap-1 mb-1">
                     <span className="font-bold text-rose-300">Corazón</span>
-                    <span className="text-[10px] font-mono text-zinc-400">4+</span>
+                    <span className="text-[10px] font-mono text-zinc-400">1-6</span>
                   </div>
                   <button
                     type="button"
                     disabled={
                       !heartUnlocked ||
                       !selectedDie ||
-                      selectedDie.value < 4 ||
                       gameState.phase !== 'hero_action' ||
                       arcaneMode ||
                       yunqueMode
@@ -652,7 +651,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                     className={`w-full h-9 rounded-lg border font-mono text-xs flex items-center justify-center gap-1.5 transition ${
                       !heartUnlocked
                         ? 'border-zinc-800 bg-zinc-950 text-zinc-500'
-                        : selectedDie && selectedDie.value >= 4 && gameState.phase === 'hero_action' && !arcaneMode && !yunqueMode
+                        : selectedDie && gameState.phase === 'hero_action' && !arcaneMode && !yunqueMode
                           ? 'border-rose-400 bg-rose-600/30 hover:bg-rose-600/50 text-white cursor-pointer font-bold'
                           : 'border-rose-500/40 bg-rose-950/40 text-rose-300'
                     }`}
@@ -663,7 +662,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                       </>
                     ) : (
                       <>
-                        <Swords className="w-3.5 h-3.5" /> Atacar (4+)
+                        <Swords className="w-3.5 h-3.5" /> Atacar Jefe
                       </>
                     )}
                   </button>

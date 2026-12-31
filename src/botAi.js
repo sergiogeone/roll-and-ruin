@@ -131,11 +131,9 @@ export function runBotTurn(initialState) {
 
     let placed = false;
 
-    // Priority A: Attack Boss Heart if unlocked and we have 4+ (especially 6s for Acechador)
+    // Priority A: Attack Boss Heart if unlocked and Boss is close to lethal
     if (isBossHeartUnlocked(state) && state.boss.hp <= 4) {
-      const highDie = [...state.rolledPool]
-        .filter((d) => d.value >= 4)
-        .sort((a, b) => b.value - a.value)[0];
+      const highDie = [...state.rolledPool].sort((a, b) => b.value - a.value)[0];
       if (highDie) {
         state = assignDieToBossHeart(state, highDie.id);
         placed = true;
@@ -180,9 +178,7 @@ export function runBotTurn(initialState) {
 
     // Priority D: Hit Boss Heart if unlocked
     if (!placed && isBossHeartUnlocked(state)) {
-      const hitDie = [...state.rolledPool]
-        .filter((d) => d.value >= 4)
-        .sort((a, b) => b.value - a.value)[0];
+      const hitDie = [...state.rolledPool].sort((a, b) => b.value - a.value)[0];
       if (hitDie) {
         state = assignDieToBossHeart(state, hitDie.id);
         placed = true;
