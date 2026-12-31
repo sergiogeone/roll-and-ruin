@@ -66,6 +66,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
   // Interactive UI selection state
   const [selectedDieId, setSelectedDieId] = useState(null);
   const [rerollIds, setRerollIds] = useState([]);
+  const [rerollMode, setRerollMode] = useState(false);
   const [arcaneMode, setArcaneMode] = useState(false); // Tejedora: spend selectedDieId to ±1 another die
   const [yunqueMode, setYunqueMode] = useState(null); // { ownerHeroId, cardUid }
   const [potionTargetModal, setPotionTargetModal] = useState(null); // { ownerHeroId, cardUid }
@@ -78,6 +79,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
       setGameState(null);
       setSelectedDieId(null);
       setRerollIds([]);
+      setRerollMode(false);
       setArcaneMode(false);
       setYunqueMode(null);
     }
@@ -1164,9 +1166,11 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                         ? 'Modo Yunque Rúnico: haz clic en una carta con dados bloqueados.'
                         : arcaneMode
                           ? 'Modo Manipulación Arcana: pulsa +1 o -1 junto a otro dado.'
-                          : selectedDie
-                            ? `Dado ${selectedDie.value} seleccionado: haz clic en una casilla válida para asignarlo.`
-                            : 'Haz clic en un dado para asignarlo, o márcalos para relanzar.'}
+                          : rerollMode
+                            ? `Modo Relanzar: haz clic en todos los dados que quieras volver a tirar (${rerollIds.length} seleccionados).`
+                            : selectedDie
+                              ? `Dado ${selectedDie.value} seleccionado: haz clic en una casilla válida para asignarlo.`
+                              : 'Haz clic en un dado para asignarlo, o pulsa «Relanzar dados» para elegir varios.'}
                     </p>
                   </div>
 
@@ -1176,6 +1180,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                       onClick={() => {
                         setSelectedDieId(null);
                         setRerollIds([]);
+                        setRerollMode(false);
                         setArcaneMode(false);
                         setYunqueMode(null);
                         setGameState((prev) => endActiveHeroTurn(prev));
@@ -1193,7 +1198,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                     <span className="text-xs text-zinc-500 italic">No quedan dados en reserva.</span>
                   ) : (
                     gameState.rolledPool.map((die) => {
-                      const isSel = die.id === selectedDieId;
+                      const isSel = !rerollMode && die.id === selectedDieId;
                       const isReroll = rerollIds.includes(die.id);
                       return (
                         <div key={die.id} className="flex flex-col items-center gap-1">
@@ -1202,8 +1207,16 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                             selected={isSel}
                             rerollMarked={isReroll}
                             onClick={() => {
-                              setSelectedDieId(isSel ? null : die.id);
-                              setArcaneMode(false);
+                              if (rerollMode) {
+                                setRerollIds((prev) =>
+                                  prev.includes(die.id)
+                                    ? prev.filter((id) => id !== die.id)
+                                    : [...prev, die.id]
+                                );
+                              } else {
+                                setSelectedDieId(isSel ? null : die.id);
+                                setArcaneMode(false);
+                              }
                             }}
                           />
                           {gameState.rerollsLeft > 0 && (
@@ -1218,7 +1231,7 @@ export default function RollAndRuin({ restartSignal = 0 }) {
                               }
                               className={`text-[10px] font-mono px-1.5 py-0.5 rounded cursor-pointer ${
                                 isReroll
-                                  ? 'bg-cyan-500/30 text-cyan-200'
+                                  ? 'bg-cyan-500/30 text-cyan-200 border border-cyan-400/50'
                                   : 'bg-white/5 text-zinc-400 hover:text-white'
                               }`}
                             >
@@ -1253,20 +1266,76 @@ export default function RollAndRuin({ restartSignal = 0 }) {
 
                 {/* Action buttons for rerolls, skills & equipment */}
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {gameState.rerollsLeft > 0 && (
+                  {gameState.rerollsLeft > 0 && gameState.rolledPool.length > 0 && !rerollMode && (
                     <button
                       type="button"
-                      disabled={rerollIds.length === 0}
                       onClick={() => {
-                        setGameState((prev) => rerollSelectedDice(prev, rerollIds));
-                        setRerollIds([]);
-                        setSelectedDieId(null);
+                        if (rerollIds.length > 0) {
+                          setGameState((prev) => rerollSelectedDice(prev, rerollIds));
+                          setRerollIds([]);
+                          setSelectedDieId(null);
+                        } else {
+                          setRerollMode(true);
+                          setArcaneMode(false);
+                          if (selectedDieId) {
+                            setRerollIds([selectedDieId]);
+                            setSelectedDieId(null);
+                          }
+                        }
                       }}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/35 disabled:opacity-40 text-xs font-mono cursor-pointer"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/35 text-xs font-mono cursor-pointer"
                     >
                       <RotateCcw className="w-3.5 h-3.5" />
-                      Relanzar ({gameState.rerollsLeft} rest.)
+                      {rerollIds.length > 0
+                        ? `Relanzar ${rerollIds.length} dado(s) (${gameState.rerollsLeft} rest.)`
+                        : `Relanzar dados (${gameState.rerollsLeft} rest.)`}
                     </button>
+                  )}
+
+                  {gameState.rerollsLeft > 0 && rerollMode && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={rerollIds.length === 0}
+                        onClick={() => {
+                          setGameState((prev) => rerollSelectedDice(prev, rerollIds));
+                          setRerollIds([]);
+                          setRerollMode(false);
+                          setSelectedDieId(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500 text-zinc-950 font-bold hover:bg-cyan-400 disabled:opacity-40 text-xs font-mono cursor-pointer"
+                      >
+                        <RotateCcw className="w-3.5 h-3.5" />
+                        Confirmar ({rerollIds.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setGameState((prev) =>
+                            rerollSelectedDice(
+                              prev,
+                              prev.rolledPool.map((d) => d.id)
+                            )
+                          );
+                          setRerollIds([]);
+                          setRerollMode(false);
+                          setSelectedDieId(null);
+                        }}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-cyan-500/20 border border-cyan-400/50 text-cyan-200 hover:bg-cyan-500/35 text-xs font-mono cursor-pointer"
+                      >
+                        Relanzar todos ({gameState.rolledPool.length})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setRerollMode(false);
+                          setRerollIds([]);
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 border border-zinc-700 text-zinc-300 hover:text-white text-xs font-mono cursor-pointer"
+                      >
+                        Cancelar
+                      </button>
+                    </>
                   )}
 
                   {activeHero.id === 'vanguardia' && (
